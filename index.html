@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<base href="https://cdn.jsdelivr.net/gh/abisdbest/classroom.google.com@45b2d69c626dc365753f6922d2c48c4075683ef5/drive.google.com/escape%20road/">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Escape Road</title>
+    <link rel="shortcut icon" href="icon.png">
+    <link rel="stylesheet" href="TemplateData/style.css">
+
+    <!-- Tailwind CSS (Optimized via CDN for single-file deployment) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Debugging Tool (Preserved) -->
+    <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+    <script>eruda.init()</script>
+
+    <style>
+        @font-face {
+            font-family: myFirstFont;
+            src: url(Chainwhacks.otf);
+        }
+
+        body {
+            font-family: myFirstFont;
+            background-color: black;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Unity Container */
+        #unity-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* UI Overlay Layer */
+        #ui-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            /* Pass clicks to game by default */
+        }
+
+        /* Interactive Elements within UI Layer */
+        .interactive {
+            pointer-events: auto;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-panel {
+            background: rgba(20, 20, 20, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* CRT Filter Effect */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 50;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Fade Animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="dark text-white">
+
+    <!-- CRT Overlay (Toggled via Settings) -->
+    <div id="crt-overlay" class="absolute inset-0 pointer-events-none hidden crt"></div>
+
+    <!-- Unity Instance -->
+    <div id="unity-container" class="unity-desktop">
+        <canvas id="unity-canvas" class="w-full h-full"></canvas>
+    </div>
+
+    <!-- Loading Screen (Preserved Logic) -->
+    <div id="loading-cover" style="display:none; background: black; z-index: 100; position: absolute; inset: 0;">
+        <div id="unity-loading-bar">
+            <canvas id="logo-canvas"
+                style="position: absolute; background-color: black; width: 100%; height: 100%;"></canvas>
+            <img src="loading.png" id="ld_bg" style="display:none">
+            <img src="car-icon.png" id="ld_car" style="display:none">
+        </div>
+    </div>
+
+    <!-- === NEW UI LAYER === -->
+    <div id="ui-layer" class="flex flex-col justify-between p-4 md:p-6">
+
+        <!-- HUD Top -->
+        <div class="flex justify-between items-start w-full">
+            <!-- FPS Counter (Toggleable) -->
+            <div id="fps-counter"
+                class="glass-panel px-3 py-1 rounded text-green-400 font-mono text-sm hidden interactive">
+                FPS: <span id="fps-value">60</span>
+            </div>
+
+            <!-- Mobile Pause Button -->
+            <button id="mobile-pause-btn" onclick="togglePause()"
+                class="glass-panel w-12 h-12 rounded-full flex items-center justify-center md:hidden interactive active:scale-95 transition hover:bg-white/10 ml-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Car Radio (Integrated) -->
+        <div id="car-radio"
+            class="interactive absolute right-4 bottom-24 md:bottom-6 glass-panel p-3 rounded-xl flex flex-col gap-2 w-48 transition-transform hover:scale-105 origin-bottom-right">
+            <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                <span class="text-[10px] tracking-widest text-blue-300 uppercase">Car Radio</span>
+                <div class="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse"></div>
+            </div>
+            <div class="flex items-center justify-center gap-4 text-white/80">
+                <button class="hover:text-yellow-400 transition" onclick="alert('Previous Track')">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+                    </svg>
+                </button>
+                <button id="radio-toggle" class="hover:text-yellow-400 transition" onclick="toggleRadio()">
+                    <!-- Pause Icon default -->
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                    </svg>
+                </button>
+                <button class="hover:text-yellow-400 transition" onclick="alert('Next Track')">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Hidden Audio Element -->
+            <audio id="bg-music" loop>
+                <!-- Placeholder source - replace with actual asset -->
+                <source src="sound/music.mp3" type="audio/mpeg">
+            </audio>
+        </div>
+
+        <!-- Mobile Virtual Controls -->
+        <div id="mobile-controls" class="interactive flex justify-between items-end w-full md:hidden pb-2 select-none">
+            <div class="flex gap-6">
+                <!-- Left -->
+                <button
+                    class="glass-panel w-20 h-20 rounded-full flex items-center justify-center active:bg-blue-500/30 transition active:scale-95"
+                    ontouchstart="simulateKey('ArrowLeft', true)" ontouchend="simulateKey('ArrowLeft', false)">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <!-- Right -->
+                <button
+                    class="glass-panel w-20 h-20 rounded-full flex items-center justify-center active:bg-blue-500/30 transition active:scale-95"
+                    ontouchstart="simulateKey('ArrowRight', true)" ontouchend="simulateKey('ArrowRight', false)">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Brake/Space -->
+            <button
+                class="glass-panel w-20 h-20 rounded-full flex items-center justify-center active:bg-red-500/30 transition active:scale-95"
+                ontouchstart="simulateKey('Space', true)" ontouchend="simulateKey('Space', false)">
+                <span class="font-bold text-xs">BRAKE</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- === UNIFIED PAUSE MENU (Modal) === -->
+    <div id="pause-menu"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in interactive">
+        <div class="glass-panel p-8 rounded-2xl w-80 text-center flex flex-col gap-5">
+            <h2
+                class="text-3xl font-black italic bg-gradient-to-r from-yellow-400 to-orange-600 bg-clip-text text-transparent">
+                PAUSED</h2>
+
+            <button onclick="togglePause()"
+                class="bg-white/5 hover:bg-white/10 py-3 rounded-lg font-bold tracking-widest transition border border-white/10 hover:border-yellow-400/50 text-sm">
+                RESUME
+            </button>
+
+            <button onclick="window.location.reload()"
+                class="bg-white/5 hover:bg-red-500/20 py-3 rounded-lg font-bold tracking-widest transition border border-white/10 hover:border-red-500/50 text-sm">
+                RESTART
+            </button>
+
+            <div class="h-px bg-white/10 my-1"></div>
+
+            <!-- Settings Toggles -->
+            <div class="flex flex-col gap-3 text-sm">
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-gray-300">Master Audio</span>
+                    <button id="btn-audio" onclick="toggleMasterVolume()"
+                        class="text-green-400 font-bold hover:opacity-80">ON</button>
+                </div>
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-gray-300">Show FPS</span>
+                    <button id="btn-fps" onclick="toggleFps()"
+                        class="text-gray-500 font-bold hover:opacity-80">OFF</button>
+                </div>
+                <div class="flex justify-between items-center px-1">
+                    <span class="text-gray-300">CRT Mode</span>
+                    <button id="btn-crt" onclick="toggleCrt()"
+                        class="text-gray-500 font-bold hover:opacity-80">OFF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Assets -->
+    <img id="azlogo" class="az" src="az_logo.png" style="display:none;">
+
+    <!-- Logic Script -->
+    <script>
+        // --- 1. GAME CONTROLLER & UI LOGIC ---
+
+        // Pause Logic
+        let isPaused = false;
+        function togglePause() {
+            isPaused = !isPaused;
+            const menu = document.getElementById('pause-menu');
+
+            if (isPaused) {
+                menu.classList.remove('hidden');
+                // Send Message to Unity
+                if (window.unityInstance) {
+                    try { window.unityInstance.SendMessage('GameManager', 'SetPaused', 1); } catch (e) { console.warn(e); }
+                }
+            } else {
+                menu.classList.add('hidden');
+                if (window.unityInstance) {
+                    try { window.unityInstance.SendMessage('GameManager', 'SetPaused', 0); } catch (e) { console.warn(e); }
+                }
+            }
+        }
+
+        // Keyboard Listener for Pause ('P')
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyP') togglePause();
+        });
+
+        // High Score & Web Share API
+        window.submitAndShareScore = function (score) {
+            console.log("Score received from Unity:", score);
+
+            const shareData = {
+                title: 'Escape Road',
+                text: `I just scored ${score} on Escape Road! Can you beat me?`,
+                url: window.location.href
+            };
+
+            if (navigator.share) {
+                navigator.share(shareData).catch(err => console.error('Error sharing:', err));
+            } else {
+                // Fallback
+                const text = `${shareData.text} ${shareData.url}`;
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Score copied to clipboard! Share it with your friends.');
+                }).catch(() => {
+                    alert('Score: ' + score);
+                });
+            }
+        };
+
+        // Audio Settings
+        let isMuted = false;
+        function toggleMasterVolume() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-audio');
+            const audio = document.getElementById('bg-music');
+
+            // Toggle HTML Radio
+            audio.muted = isMuted;
+
+            // Toggle Unity Audio (Suspend/Resume Context is most reliable without custom Unity scripts)
+            if (window.unityInstance && window.unityInstance.Module && window.unityInstance.Module.ctx) {
+                if (isMuted) window.unityInstance.Module.ctx.suspend();
+                else window.unityInstance.Module.ctx.resume();
+            }
+
+            // Update UI
+            btn.textContent = isMuted ? 'OFF' : 'ON';
+            btn.className = isMuted ? 'text-gray-500 font-bold hover:opacity-80' : 'text-green-400 font-bold hover:opacity-80';
+        }
+
+        // Radio Toggle
+        function toggleRadio() {
+            const audio = document.getElementById('bg-music');
+            const btn = document.getElementById('radio-toggle');
+
+            if (audio.paused) {
+                audio.play().catch(e => console.log("Audio interaction required"));
+                // Switch icon to Pause
+                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+            } else {
+                audio.pause();
+                // Switch icon to Play
+                btn.innerHTML = '<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+            }
+        }
+
+        // FPS Toggle
+        function toggleFps() {
+            const fpsEl = document.getElementById('fps-counter');
+            const btn = document.getElementById('btn-fps');
+            const isHidden = fpsEl.classList.contains('hidden');
+
+            if (isHidden) {
+                fpsEl.classList.remove('hidden');
+                btn.textContent = 'ON';
+                btn.className = 'text-green-400 font-bold hover:opacity-80';
+            } else {
+                fpsEl.classList.add('hidden');
+                btn.textContent = 'OFF';
+                btn.className = 'text-gray-500 font-bold hover:opacity-80';
+            }
+        }
+
+        // CRT Toggle
+        function toggleCrt() {
+            const overlay = document.getElementById('crt-overlay');
+            const btn = document.getElementById('btn-crt');
+            const isHidden = overlay.classList.contains('hidden');
+
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                btn.textContent = 'ON';
+                btn.className = 'text-green-400 font-bold hover:opacity-80';
+            } else {
+                overlay.classList.add('hidden');
+                btn.textContent = 'OFF';
+                btn.className = 'text-gray-500 font-bold hover:opacity-80';
+            }
+        }
+
+        // Mobile Controls Helper
+        window.simulateKey = function (code, isDown) {
+            const eventType = isDown ? 'keydown' : 'keyup';
+            const event = new KeyboardEvent(eventType, {
+                code: code,
+                key: code,
+                bubbles: true,
+                cancelable: true
+            });
+
+            // Dispatch to both window and canvas to ensure Unity catches it
+            window.dispatchEvent(event);
+            const canvas = document.querySelector('#unity-canvas');
+            if (canvas) canvas.dispatchEvent(event);
+        };
+
+        // FPS Counter Loop
+        (function () {
+            let lastTime = performance.now();
+            let frames = 0;
+            const fpsVal = document.getElementById('fps-value');
+
+            function loop() {
+                const now = performance.now();
+                frames++;
+                if (now - lastTime >= 1000) {
+                    fpsVal.textContent = frames;
+                    frames = 0;
+                    lastTime = now;
+                }
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        })();
+
+        // --- 2. EXISTING UNITY LOADER LOGIC ---
+
+        const container = document.querySelector("#unity-container");
+        const canvas = document.querySelector("#unity-canvas");
+        const loadingCover = document.querySelector("#loading-cover");
+        const buildUrl = "TemplateData";
+        const loaderUrl = buildUrl + "/loader.js";
+
+        const config = {
+            dataUrl: buildUrl + "/data.unityweb",
+            frameworkUrl: buildUrl + "/framework.js.unityweb",
+            codeUrl: buildUrl + "/wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "1games.io",
+            productName: "Escape Road",
+            productVersion: "2.0",
+        };
+
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+            container.className = "unity-mobile";
+            config.devicePixelRatio = 1;
+        }
+
+        function delay(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        async function load() {
+            var az_logo = document.getElementById('azlogo');
+            az_logo.style.opacity = 0;
+            logo_loaded = true;
+            az_logo.style.display = 'none';
+            logo_loaded = false;
+
+            createUnityInstance(canvas, config, (progress) => {
+                logo_loading_percent = progress;
+                drawCanvas(progress);
+            }).then((unityInstance) => {
+                window.unityInstance = unityInstance;
+                setTimeout(() => {
+                    loadingCover.style.display = "none";
+                    logo_loaded = true;
+                    window.focus();
+                }, 2000);
+            }).catch((message) => {
+                alert(message);
+            });
+        }
+
+        loadingCover.style.display = "";
+
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = () => { load(); };
+        document.body.appendChild(script);
+
+        // Logo Canvas Logic
+        var logo_loaded = false;
+        var logo_loading_percent = 0;
+        var logo_canvas = document.getElementById("logo-canvas");
+
+        window.onresize = () => drawCanvas(logo_loading_percent);
+        // window.onload moved to end of script or handled naturally
+
+        function drawCanvas(_percent = 0) {
+            if (logo_loaded) return;
+            resizeLogoCanvas();
+            var ctx = logo_canvas.getContext("2d");
+            var ld_bg = document.getElementById("ld_bg");
+
+            var _sw = logo_canvas.width / 1920;
+            var _sh = logo_canvas.height / 1080;
+            if (_percent > 1) _percent = 1;
+
+            // Background
+            ctx.drawImage(ld_bg, 0, 0, logo_canvas.width, logo_canvas.height);
+
+            // Loading Bar Background
+            ctx.fillStyle = "#977e21";
+            var _lw = 700;
+            var _lh = 50;
+            ctx.fillRect((1920 - _lw) * 0.5 * _sw, (1080 - 150) * _sh, _lw * _sw, _lh * _sh);
+
+            // Loading Progress
+            ctx.fillStyle = "#fad234";
+            var _pad = 5;
+            var _pw = (_lw - _pad * 2);
+            var _ph = _lh - _pad * 2;
+            var _px = (1920 - _pw) * 0.5;
+            ctx.fillRect(_px * _sw, (1080 - 150 + _pad) * _sh, _pw * _percent * _sw, _ph * _sh);
+
+            // Text
+            ctx.font = "18px myFirstFont";
+            const match = /(?<value>\d+\.?\d*)/;
+            const setFontSize = (size) => ctx.font = ctx.font.replace(match, size);
+            setFontSize(35 * _sh);
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#fff";
+            ctx.shadowColor = "black";
+            ctx.shadowOffsetY = 2;
+            var new_per = parseInt(_percent * 100);
+            ctx.fillText("" + new_per + "%", logo_canvas.width / 2, logo_canvas.height / 2 + _sh * 425);
+        }
+
+        function resizeLogoCanvas() {
+            var _w = window.innerWidth;
+            var _h = window.innerHeight;
+            var _nw = _h * 16 / 9;
+            if (_nw <= _w) {
+                logo_canvas.width = _nw;
+                logo_canvas.height = _h;
+            } else {
+                logo_canvas.width = _w;
+                logo_canvas.height = _w * 9 / 16;
+            }
+        }
+
+        // Initial Draw
+        window.onload = () => drawCanvas(logo_loading_percent);
+    </script>
+
+    <!-- Firebase (Preserved) -->
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-analytics-compat.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-analytics.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyC2RwMfh0GMuQMtQdijjUo-MEffB4N9xVY",
+            authDomain: "escape-road-gm1.firebaseapp.com",
+            projectId: "escape-road-gm1",
+            storageBucket: "escape-road-gm1.appspot.com",
+            messagingSenderId: "713881704715",
+            appId: "1:713881704715:web:615cc93a73d9814b24ea0e",
+            measurementId: "G-E8C3TNJE0S"
+        };
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); }
+        window.gtag("config", firebaseConfig.measurementId, {
+            cookie_domain: location.hostname,
+            cookie_flags: "SameSite=None;Secure",
+        });
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+    </script>
+</body>
+
+</html>
